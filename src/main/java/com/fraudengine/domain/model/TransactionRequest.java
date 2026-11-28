@@ -1,5 +1,7 @@
 package com.fraudengine.domain.model;
 
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -22,13 +24,13 @@ import java.time.Instant;
  * @param timestamp     client-supplied event time
  */
 public record TransactionRequest(
-        @NotBlank String transactionId,
-        @NotBlank String accountId,
-        @NotNull @Positive BigDecimal amount,
-        @NotBlank String currency,
-        @NotBlank String merchantId,
+        @NotBlank @Size(max = 64) String transactionId,
+        @NotBlank @Size(max = 64) String accountId,
+        @NotNull @Positive @Digits(integer = 13, fraction = 2) BigDecimal amount,
+        @NotBlank @Size(max = 10) String currency,
+        @NotBlank @Size(max = 64) String merchantId,
         String merchantName,
-        @NotBlank String location,
+        @NotBlank @Size(max = 100) String location,
         @NotNull Instant timestamp
 ) {
 }

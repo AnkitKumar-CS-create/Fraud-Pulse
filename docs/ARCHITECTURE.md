@@ -1,86 +1,73 @@
-# Architecture
+# FraudPulse architecture
 
-## Why these choices (interview framing)
+## Source layout
 
-| Decision | Rationale |
-|---|---|
-| **Kafka between API and pipeline** | Decouples ingestion from processing. The API returns `202` in single-digit ms even if the pipeline is slow or downstream is degraded. Buffers spikes. |
-| **Redis `INCR` + TTL for velocity** | O(1) atomic counter. TTL auto-expires the window with no cleanup job. `SET NX EX` sets the TTL exactly once on first write, avoiding a sliding-expiry race. |
-| **Flyway migrations** | Reproducible schema, versioned, no manual DDL drift across environments. |
-| **Idempotency on `transactionId`** | Kafka is at-least-once. The consumer checks `audit_log` before processing so redelivery is a safe no-op. |
-| **Weighted scorer with externalized weights** | Risk weights and threshold live in config — business can tune them without a code deploy. |
-| **Spring Batch for the nightly report** | Built-in chunking, retry, skip, and restart semantics — more robust than a hand-rolled cron script. |
-| **Hexagonal architecture** | Domain logic has zero framework deps, so the rules/velocity/scoring core is unit-testable in milliseconds without containers. |
+| Package | Responsibility |
+| --- | --- |
+| `api` | REST controllers, validation responses, and the admin token interceptor. |
+| `application` | Orchestrates broker submission, scoring, and reports. |
+| `domain` | Transaction and decision records, scoring rules, and interfaces for storage and delivery. |
+| `infrastructure` | Kafka, Redis, JPA, WebSocket, and synthetic reference data adapters. |
+| `batch` | Schedules nightly reporting and aggregates persisted audit rows in a Spring Batch tasklet. |
+| `config` and `observability` | Spring bean wiring, Kafka and WebSocket settings, and metrics. |
 
-## Layers
+## Data and event model
 
+- `audit_log` stores the scoring result, decision timestamp, and reason codes as JSONB. The transaction ID is unique.
+- `account_limits` supplies configurable per-transaction amount comparisons for known synthetic accounts. The existing rule compares the transaction amount with the configured limit.
+- `case_resolutions` links a one-time analyst resolution to the automated review decision.
+- `fraud_reports` stores nightly counts and summary statistics. The report day follows the database session timezone.
+- `transactions.incoming` has three partitions. `transactions.flagged` and the two dead-letter topics have one partition each in the local stack. An external ledger can publish to `ledger.transfers.posted`.
+- Redis stores the two reference-data sets and a fixed-window velocity counter per account. The monitoring gauge scans matching keys, which can grow expensive at scale.
+
+## Request flow
+
+FraudPulse extends the original Fraud Detection Engine by Surge77. The current public dispositions are `APPROVED`, `REVIEW`, and `BLOCKED`. Migration V3 translates historical `PASS` and `BLOCK` audit rows. Downstream clients that parse decision values from the API or flagged topic must understand the new labels. Kafka topic names, consumer group, Java packages, and Maven artifact ID are retained.
+
+```mermaid
+flowchart LR
+    Client -->|POST transaction| API[Spring MVC]
+    API -->|Broker confirms receipt| Kafka[Kafka incoming topic]
+    Kafka --> Consumer[Kafka listener]
+    Ledger[Ledger transfer topic] --> Consumer
+    Consumer --> Evaluation[Rules, velocity and score]
+    Evaluation --> Redis[(Redis counters and lookup sets)]
+    Evaluation --> Audit[(PostgreSQL audit and case records)]
+    Consumer -->|Blocked| Flagged[Kafka flagged topic]
+    Consumer -->|Blocked| STOMP[WebSocket alert]
+    Consumer -->|Exhausted recovery| DLT[Source-topic dead letter queue]
+    Dashboard -->|Search every 3 seconds on page one| API
+    Analyst -->|Token and resolution| API
+    API --> Audit
 ```
-api/             Inbound adapters: REST controllers, STOMP WebSocket handlers, exception advice.
-application/     Use-case orchestration. Wires domain pipeline stages and ports. Thin.
-domain/
-  model/         Immutable records (TransactionRequest, Transaction, FraudDecision, AuditRecord).
-  pipeline/      RulesEngine, VelocityChecker, RiskScorer, DecisionEngine. Pure. No Spring.
-  ports/         Outbound interfaces the domain depends on (AuditPort, VelocityPort, ...).
-  exception/     FraudEngineException hierarchy.
-infrastructure/  Outbound adapters implementing ports: kafka/, redis/, persistence/, websocket/.
-batch/           Spring Batch FraudReportJob (reader → processor → writer).
-config/          @Configuration: Kafka topics, Redis template, WebSocket broker, OpenAPI, metrics.
-```
 
-Dependency direction: `api`/`infrastructure` → `application` → `domain`. The domain never imports
-outward. Adapters implement domain ports.
+### Technology in plain language
 
-## The pipeline (request lifecycle)
+| Component | Responsibility |
+| --- | --- |
+| Java 21 | Records define the transaction and decision shapes. Classes implement scoring, validation, and the application flow. |
+| Spring Boot | Starts the web server and wires controllers, configuration, Kafka listeners, and data adapters together. |
+| Kafka | Holds accepted events until a consumer can evaluate them. The transaction ID is the partition key for the incoming flow. |
+| Redis | Holds fast merchant/location lookups and an account counter that expires. A Lua script increments the counter and sets expiry atomically on the first write. |
+| PostgreSQL | Stores the audit trail, account limits, analyst resolutions, and reports. Flyway updates the schema in numbered migrations. |
+| Spring Batch | Generates daily aggregates from persisted audit decisions. |
+| Micrometer, Prometheus, Grafana and Tempo | Track pipeline activity and expose metrics and traces for operational debugging. |
 
-1. **Ingest** — `POST /api/v1/transactions` validates the request (Bean Validation), publishes
-   `TransactionRequest` to `transactions.incoming`, returns `202 {status: PROCESSING}`.
-2. **Consume** — `@KafkaListener` (manual ack, `max-poll-records=10`). Idempotency check on
-   `transactionId`; already-processed → skip.
-3. **Rules (Stage A)** — blacklist (Redis set), daily-limit (Postgres `account_limits`),
-   high-risk location (Redis set) → `List<RuleViolation>`.
-4. **Velocity (Stage B)** — Redis `INCR fraud:velocity:{accountId}` with first-write TTL; count
-   over threshold raises `HIGH_VELOCITY`.
-5. **Score (Stage C)** — `RiskScorer` sums weights, clamps to 100 (pure function).
-6. **Decide** — `DecisionEngine`: `score >= threshold ? BLOCK : PASS`.
-7. **Persist** — write `audit_log` with score, decision, reasons (JSONB).
-8. **React** — on BLOCK: publish to `transactions.flagged` and push a WebSocket alert.
-9. **Poison messages** — unrecoverable failures route to `transactions.incoming.DLT`.
+### Search and analyst cases
 
-## Data model
+`GET /api/v1/transactions` accepts `transactionId`, `accountId`, `merchantId`, `decision`, `from` (inclusive ISO instant), `before` (exclusive ISO instant), `page` (zero-based), and `size` (1–100). Filters combine with AND. Results are ordered by decision time and then database row ID, newest first. Older pages pause automatic refresh to reduce navigation changes while investigating.
 
-- `audit_log` — one row per evaluated transaction (idempotency via unique `transaction_id`).
-- `account_limits` — per-account daily spend ceiling.
-- `fraud_reports` — one row per nightly batch run.
+Each `REVIEW` decision appears as an open case until a row exists in `case_resolutions`. `GET /api/v1/admin/cases/{transactionId}` returns case status and `POST /api/v1/admin/cases/{transactionId}/resolution` records `{"disposition":"APPROVED","note":"Reviewed synthetic transaction."}`. Send `X-Admin-Token` for both calls. A single conditional insert and primary key prevent conflicting analysts from overwriting one another. Repeating the same resolution is idempotent. Changing a recorded resolution returns HTTP 409. The automated decision stays available for audit.
 
-Redis keys: `fraud:blacklist:merchants` (set), `fraud:locations:high_risk` (set),
-`fraud:velocity:{accountId}` (counter w/ TTL).
+### Failure and consistency boundaries
 
-Kafka topics: `transactions.incoming` (3 partitions), `transactions.flagged` (1),
-`transactions.incoming.DLT` (1).
+- The producer waits up to five seconds for confirmation after starting a send. Kafka metadata lookup can also block for up to five seconds. If the submission is unconfirmed, the API reports HTTP 503 and the client can retry with the same transaction ID.
+- A transaction-scoped PostgreSQL advisory lock serializes evaluators for the same ID, including events from both listeners. The unique audit key backs up that lock. A successful retry returns the existing result and skips the velocity increment. The Redis write and PostgreSQL transaction have separate commit boundaries, so a failure between them can increment velocity again on retry.
+- Kafka output and STOMP delivery occur after the database commit. A replay can publish a duplicate block notification. Consumers can deduplicate by transaction ID. An outbox plus idempotent consumers would address this as a future improvement.
+- The Kafka recovery handler uses bounded retries, then routes to `transactions.incoming.DLT` or `ledger.transfers.posted.DLT`. It lets the broker select the destination partition, preserves undecodable incoming bytes, and treats a failed dead-letter publish as a recovery failure.
+- Search shows completed evaluations only. HTTP 404 on a single decision can mean the transaction is pending or absent. A case resolution records an analyst disposition and does not emit a payment action.
+- The demo uses a shared admin token for case operations. The in-memory STOMP broker reaches clients connected to the same JVM. Per-analyst identity, role-based access, and a case assignment workflow are future work. The public demo feed should contain synthetic records.
 
-## Performance target
+### Local configuration
 
-End-to-end pipeline latency p99 < 200ms, validated by the load test in Phase 8.
-
-Account daily limits are cached (Spring Cache, in-memory) since they change rarely and
-are read on every transaction — this removes a database round trip from the hot path.
-
-## Known limitations & trade-offs
-
-Deliberate choices, called out so they are not mistaken for oversights:
-
-- **Velocity active-accounts gauge** uses a `SCAN` over `fraud:velocity:*` on every Prometheus
-  scrape. Fine at demo scale; at millions of keys this is O(N) per scrape and should be replaced
-  with an approximate counter or a maintained set.
-- **Velocity can over-count under Kafka redelivery.** If a redelivery arrives before the first
-  attempt's audit row commits, the idempotency check (`existsByTransactionId`) misses and the
-  Redis counter increments twice. The unique constraint on `audit_log.transaction_id` still
-  prevents a duplicate decision; only the velocity metric is briefly inflated. A dedup store with
-  TTL would close this fully.
-- **Nightly report buckets by `created_at::date` in the server timezone.** Transactions near
-  midnight across timezones could land in an adjacent day's report. Acceptable for a daily summary;
-  a fixed reporting timezone would make it exact.
-- **Admin auth is a shared-secret header**, not full identity/RBAC. Sufficient to gate the trigger
-  endpoint for this scope; a real deployment would use Spring Security with proper authn/authz.
-- **WebSocket alerts use the in-memory STOMP broker** — single-instance only. Multi-instance needs
-  a broker relay or Redis pub/sub bridge (noted in `WebSocketConfig`).
+`DB_URL`, `DB_USER`, `DB_PASSWORD`, `REDIS_HOST`, `REDIS_PORT`, `KAFKA_BOOTSTRAP`, and `ADMIN_TOKEN` override the baseline connection settings. The local profile changes log levels. The Compose project names are `fraudpulse` and `fraudpulse-monitoring`. Existing volumes created with another Compose project name can be reused by passing the previous project name via `docker compose -p <project>`.

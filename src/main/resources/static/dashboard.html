@@ -42,8 +42,11 @@
             <label>Search by<select name="field"><option value="transactionId">Transaction ID</option><option value="accountId">Account ID</option><option value="merchantId">Merchant ID</option></select></label>
             <label>Exact ID<input name="term" placeholder="Enter an ID"></label>
             <label>Decision<select name="decision"><option value="">All decisions</option><option>APPROVED</option><option value="REVIEW">Review</option><option>BLOCKED</option></select></label>
+            <label>From (UTC)<input name="from" type="date"></label>
+            <label>Through (UTC)<input name="through" type="date"></label>
             <button type="submit">Apply filters</button>
         </form>
+        <p id="filter-error" class="error" role="alert" hidden></p>
         <p id="error" class="error" role="alert" hidden></p>
         <div class="table-wrap" tabindex="0">
             <table>

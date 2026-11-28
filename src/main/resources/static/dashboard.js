@@ -14,6 +14,7 @@ let page = 0;
 let filters = new URLSearchParams();
 let activeRequest;
 let previousSample;
+let lastFeed;
 const caseDialog = byId('case-dialog');
 const caseForm = byId('case-form');
 let selectedCase;
@@ -80,6 +81,12 @@ function renderOverview(items) {
 }
 
 function renderFeed(result) {
+    byId('page').textContent = 'Page ' + (result.page + 1);
+    byId('previous').disabled = result.page === 0;
+    byId('next').disabled = !result.hasNext;
+    const snapshot = JSON.stringify(result);
+    if (snapshot === lastFeed) return;
+    lastFeed = snapshot;
     const body = byId('feed');
     body.replaceChildren();
     for (const item of result.items) {
@@ -113,9 +120,6 @@ function renderFeed(result) {
         empty.colSpan = 6;
         empty.textContent = 'No decisions match these filters.';
     }
-    byId('page').textContent = 'Page ' + (result.page + 1);
-    byId('previous').disabled = result.page === 0;
-    byId('next').disabled = !result.hasNext;
 }
 
 async function read(query, signal) {
@@ -156,7 +160,22 @@ async function refresh() {
 form.addEventListener('submit', event => {
     event.preventDefault();
     const values = new FormData(form);
+    const from = values.get('from');
+    const through = values.get('through');
+    const filterError = byId('filter-error');
+    if (from && through && from > through) {
+        filterError.textContent = 'The start date must be on or before the end date.';
+        filterError.hidden = false;
+        return;
+    }
+    filterError.hidden = true;
     filters = new URLSearchParams();
+    if (from) filters.set('from', new Date(from + 'T00:00:00Z').toISOString());
+    if (through) {
+        const end = new Date(through + 'T00:00:00Z');
+        end.setUTCDate(end.getUTCDate() + 1);
+        filters.set('before', end.toISOString());
+    }
     if (values.get('term').trim()) filters.set(values.get('field'), values.get('term').trim());
     if (values.get('decision')) filters.set('decision', values.get('decision'));
     page = 0;

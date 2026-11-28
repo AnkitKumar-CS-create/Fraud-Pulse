@@ -18,6 +18,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 public class TransactionSearchController {
 
+    private static final int MAX_PAGE = 10_000;
+
     private final AuditLogJpaRepository repository;
 
     public TransactionSearchController(AuditLogJpaRepository repository) {
@@ -34,7 +36,7 @@ public class TransactionSearchController {
             @RequestParam(required = false) Instant before,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "25") int size) {
-        if (page < 0 || page > 10_000 || size < 1 || size > 100
+        if (page < 0 || page > MAX_PAGE || size < 1 || size > 100
                 || (from != null && before != null && !from.isBefore(before))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid page, size or time range");
         }
@@ -50,7 +52,7 @@ public class TransactionSearchController {
             return builder.and(filters.toArray(Predicate[]::new));
         }, PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
 
-        return new SearchResult(result.map(this::summary).getContent(), page, result.hasNext());
+        return new SearchResult(result.map(this::summary).getContent(), page, page < MAX_PAGE && result.hasNext());
     }
 
     private TransactionSummary summary(AuditLogEntity row) {

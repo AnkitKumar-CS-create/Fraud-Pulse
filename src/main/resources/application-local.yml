@@ -1,17 +1,4 @@
-# Local profile overrides — points at docker-compose services on localhost.
-# Secrets stay in env vars; defaults here are dev-only, never production.
-spring:
-  datasource:
-    url: jdbc:postgresql://localhost:5432/fraud
-    username: fraud
-    password: fraud
-  data:
-    redis:
-      host: localhost
-      port: 6379
-  kafka:
-    bootstrap-servers: localhost:9092
-
+# Local diagnostics. Connection defaults and environment overrides are shared.
 logging:
   level:
     com.fraudengine: DEBUG

@@ -5,7 +5,7 @@
     <appender name="JSON" class="ch.qos.logback.core.ConsoleAppender">
         <encoder class="net.logstash.logback.encoder.LogstashEncoder">
             <includeMdcKeyName>transactionId</includeMdcKeyName>
-            <customFields>{"service":"fraud-engine"}</customFields>
+            <customFields>{"service":"fraud-engine","application":"FraudPulse"}</customFields>
         </encoder>
     </appender>
 

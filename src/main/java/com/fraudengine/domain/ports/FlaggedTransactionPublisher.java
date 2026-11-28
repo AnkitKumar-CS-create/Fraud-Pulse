@@ -11,7 +11,7 @@ public interface FlaggedTransactionPublisher {
     /**
      * Publishes a blocked decision.
      *
-     * @param decision the BLOCK decision to emit
+     * @param decision the BLOCKED decision to emit
      */
     void publish(FraudDecision decision);
 }

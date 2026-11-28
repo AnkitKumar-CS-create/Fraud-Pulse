@@ -3,8 +3,11 @@ package com.fraudengine.unit;
 import com.fraudengine.domain.model.Decision;
 import com.fraudengine.domain.pipeline.DecisionEngine;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DecisionEngineTest {
 
@@ -30,6 +33,13 @@ class DecisionEngineTest {
     void reviewThresholdIsInclusive() {
         assertThat(engine.decide(39)).isEqualTo(Decision.APPROVED);
         assertThat(engine.decide(40)).isEqualTo(Decision.REVIEW);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0, 75", "75, 75", "90, 75", "40, 101"})
+    void rejectsInvalidThresholdPairs(int review, int block) {
+        assertThatThrownBy(() -> new DecisionEngine(review, block))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

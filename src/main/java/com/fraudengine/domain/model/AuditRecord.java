@@ -15,7 +15,7 @@ import java.util.List;
  * @param currency      ISO currency code
  * @param location      transaction location
  * @param riskScore     final risk score, 0..100
- * @param decision      PASS or BLOCK
+ * @param decision      APPROVED, REVIEW, or BLOCKED
  * @param reasons       reason codes behind the decision
  * @param createdAt     time the record was written
  */

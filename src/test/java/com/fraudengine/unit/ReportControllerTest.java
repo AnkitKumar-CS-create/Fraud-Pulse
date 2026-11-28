@@ -58,6 +58,13 @@ class ReportControllerTest {
     }
 
     @Test
+    void missing_date_returns_400() throws Exception {
+        mockMvc.perform(get("/api/v1/reports"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
     void missing_report_returns_404() throws Exception {
         when(reportService.getReport(LocalDate.parse("2026-05-29"))).thenReturn(Optional.empty());
 

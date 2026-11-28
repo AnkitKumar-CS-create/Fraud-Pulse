@@ -8,8 +8,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * Entry point for the asynchronous flow. Hands an accepted transaction to the
- * pipeline and returns immediately so the API stays fast regardless of
- * downstream processing latency.
+ * broker and returns before downstream evaluation completes.
  */
 @Service
 public class TransactionIngestionService {

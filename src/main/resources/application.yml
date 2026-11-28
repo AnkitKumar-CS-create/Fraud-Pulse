@@ -49,9 +49,10 @@ spring:
       observation-enabled: true
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      value-serializer: com.fraudengine.infrastructure.kafka.KafkaValueSerializer
       properties:
         enable.idempotence: true
+        max.block.ms: 5000
 
 server:
   port: 8080

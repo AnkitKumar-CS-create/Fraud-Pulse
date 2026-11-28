@@ -4,6 +4,10 @@ import com.fraudengine.domain.model.FraudDecision;
 import com.fraudengine.domain.model.TransactionRequest;
 import com.fraudengine.domain.ports.FlaggedTransactionPublisher;
 import com.fraudengine.domain.ports.IncomingTransactionPublisher;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import org.springframework.kafka.KafkaException;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
@@ -23,11 +27,22 @@ public class KafkaTransactionPublisher implements IncomingTransactionPublisher, 
 
     @Override
     public void publish(TransactionRequest request) {
-        kafkaTemplate.send(KafkaTopics.INCOMING, request.transactionId(), request);
+        publishAndAwait(KafkaTopics.INCOMING, request.transactionId(), request);
     }
 
     @Override
     public void publish(FraudDecision decision) {
-        kafkaTemplate.send(KafkaTopics.FLAGGED, decision.transactionId(), decision);
+        publishAndAwait(KafkaTopics.FLAGGED, decision.transactionId(), decision);
+    }
+
+    private void publishAndAwait(String topic, String key, Object payload) {
+        try {
+            kafkaTemplate.send(topic, key, payload).get(5, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new KafkaException("Interrupted publishing to " + topic, e);
+        } catch (ExecutionException | TimeoutException e) {
+            throw new KafkaException("Unable to confirm publication to " + topic, e);
+        }
     }
 }

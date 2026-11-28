@@ -29,7 +29,7 @@ public class TransactionController {
     }
 
     /**
-     * Accepts a transaction for asynchronous evaluation. Returns immediately;
+     * Accepts a transaction for asynchronous evaluation after Kafka acknowledges publication;
      * the decision is retrievable via {@link #getDecision(String)}.
      */
     @PostMapping

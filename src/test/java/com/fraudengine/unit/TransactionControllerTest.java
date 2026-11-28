@@ -69,11 +69,11 @@ class TransactionControllerTest {
     @Test
     void existing_decision_is_returned_with_200() throws Exception {
         when(evaluationService.findDecision("tx-1")).thenReturn(
-                new FraudDecision("tx-1", Decision.BLOCK, 90, List.of("BLACKLISTED_MERCHANT"), Instant.now()));
+                new FraudDecision("tx-1", Decision.BLOCKED, 90, List.of("BLACKLISTED_MERCHANT"), Instant.now()));
 
         mockMvc.perform(get("/api/v1/transactions/tx-1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.decision").value("BLOCK"))
+                .andExpect(jsonPath("$.decision").value("BLOCKED"))
                 .andExpect(jsonPath("$.riskScore").value(90));
     }
 

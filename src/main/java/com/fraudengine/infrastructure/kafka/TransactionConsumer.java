@@ -48,7 +48,7 @@ public class TransactionConsumer {
         try {
             FraudDecision decision = metrics.time(() -> evaluationService.evaluate(request));
             metrics.countDecision(decision.decision());
-            if (decision.decision() == Decision.BLOCK) {
+            if (decision.decision() == Decision.BLOCKED) {
                 flaggedPublisher.publish(decision);
                 alertPort.push(toAlert(request, decision));
             }

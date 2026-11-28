@@ -37,7 +37,7 @@ class FullPipelineIT extends AbstractIntegrationTest {
 
         assertThat(decision.reasons()).contains("BLACKLISTED_MERCHANT");
         assertThat(decision.riskScore()).isEqualTo(40);
-        assertThat(decision.decision()).isEqualTo(Decision.PASS);
+        assertThat(decision.decision()).isEqualTo(Decision.APPROVED);
         assertThat(auditRepository.findByTransactionId(txId)).isPresent();
     }
 }

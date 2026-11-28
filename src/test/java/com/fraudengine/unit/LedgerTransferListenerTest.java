@@ -63,7 +63,7 @@ class LedgerTransferListenerTest {
     @Test
     @DisplayName("evaluates a posted transfer and acknowledges it")
     void consume_postedTransfer_isEvaluated() {
-        when(evaluationService.evaluate(any())).thenReturn(decision(Decision.PASS));
+        when(evaluationService.evaluate(any())).thenReturn(decision(Decision.APPROVED));
 
         listener.consume(TRANSFER_JSON, header("TRANSFER_POSTED"), "42", ack);
 
@@ -74,7 +74,7 @@ class LedgerTransferListenerTest {
     @Test
     @DisplayName("publishes and alerts only when the decision is BLOCK")
     void consume_blockedTransfer_publishesAndAlerts() {
-        when(evaluationService.evaluate(any())).thenReturn(decision(Decision.BLOCK));
+        when(evaluationService.evaluate(any())).thenReturn(decision(Decision.BLOCKED));
 
         listener.consume(TRANSFER_JSON, header("TRANSFER_POSTED"), "42", ack);
 
@@ -85,7 +85,7 @@ class LedgerTransferListenerTest {
     @Test
     @DisplayName("passing transfers are neither published nor alerted")
     void consume_passedTransfer_staysQuiet() {
-        when(evaluationService.evaluate(any())).thenReturn(decision(Decision.PASS));
+        when(evaluationService.evaluate(any())).thenReturn(decision(Decision.APPROVED));
 
         listener.consume(TRANSFER_JSON, header("TRANSFER_POSTED"), "42", ack);
 

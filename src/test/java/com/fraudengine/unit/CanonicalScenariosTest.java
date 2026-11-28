@@ -21,7 +21,7 @@ class CanonicalScenariosTest {
 
     private static final RiskScorer SCORER =
             new RiskScorer(new FraudProperties.Weights(40, 30, 20, 10));
-    private static final DecisionEngine DECISION = new DecisionEngine(75);
+    private static final DecisionEngine DECISION = new DecisionEngine(40, 75);
 
     private void assertScenario(Set<RuleViolation> signals, int expectedScore, Decision expectedDecision) {
         int score = SCORER.score(signals);
@@ -34,19 +34,19 @@ class CanonicalScenariosTest {
 
     @Test
     void case1_clean() {
-        assertScenario(EnumSet.noneOf(RuleViolation.class), 0, Decision.PASS);
+        assertScenario(EnumSet.noneOf(RuleViolation.class), 0, Decision.APPROVED);
     }
 
     @Test
     void case2_blacklisted_only() {
-        assertScenario(EnumSet.of(RuleViolation.BLACKLISTED_MERCHANT), 40, Decision.PASS);
+        assertScenario(EnumSet.of(RuleViolation.BLACKLISTED_MERCHANT), 40, Decision.REVIEW);
     }
 
     @Test
     void case3_blacklisted_plus_location() {
         assertScenario(EnumSet.of(
                 RuleViolation.BLACKLISTED_MERCHANT,
-                RuleViolation.HIGH_RISK_LOCATION), 50, Decision.PASS);
+                RuleViolation.HIGH_RISK_LOCATION), 50, Decision.REVIEW);
     }
 
     @Test
@@ -54,14 +54,14 @@ class CanonicalScenariosTest {
         assertScenario(EnumSet.of(
                 RuleViolation.BLACKLISTED_MERCHANT,
                 RuleViolation.HIGH_RISK_LOCATION,
-                RuleViolation.AMOUNT_EXCEEDED), 70, Decision.PASS);
+                RuleViolation.AMOUNT_EXCEEDED), 70, Decision.REVIEW);
     }
 
     @Test
     void case5_blacklisted_plus_velocity() {
         assertScenario(EnumSet.of(
                 RuleViolation.BLACKLISTED_MERCHANT,
-                RuleViolation.HIGH_VELOCITY), 70, Decision.PASS);
+                RuleViolation.HIGH_VELOCITY), 70, Decision.REVIEW);
     }
 
     @Test
@@ -69,6 +69,6 @@ class CanonicalScenariosTest {
         assertScenario(EnumSet.of(
                 RuleViolation.BLACKLISTED_MERCHANT,
                 RuleViolation.HIGH_VELOCITY,
-                RuleViolation.AMOUNT_EXCEEDED), 90, Decision.BLOCK);
+                RuleViolation.AMOUNT_EXCEEDED), 90, Decision.BLOCKED);
     }
 }

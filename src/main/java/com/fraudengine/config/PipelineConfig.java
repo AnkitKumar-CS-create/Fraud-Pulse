@@ -40,6 +40,6 @@ public class PipelineConfig {
 
     @Bean
     public DecisionEngine decisionEngine(FraudProperties properties) {
-        return new DecisionEngine(properties.threshold());
+        return new DecisionEngine(properties.reviewThreshold(), properties.threshold());
     }
 }

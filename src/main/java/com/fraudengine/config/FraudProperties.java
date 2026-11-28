@@ -9,12 +9,14 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *
  * @param weights   per-signal score contributions
  * @param threshold score at or above which a transaction is blocked
+ * @param reviewThreshold minimum score for review
  * @param velocity  velocity-window configuration
  */
 @ConfigurationProperties(prefix = "fraud")
 public record FraudProperties(
         Weights weights,
         int threshold,
+        int reviewThreshold,
         Velocity velocity
 ) {
     /**

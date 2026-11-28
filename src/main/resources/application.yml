@@ -94,6 +94,7 @@ fraud:
     high-velocity: 30
     amount-exceeded: 20
     high-risk-location: 10
+  review-threshold: 40
   threshold: 75
   velocity:
     window-seconds: 300

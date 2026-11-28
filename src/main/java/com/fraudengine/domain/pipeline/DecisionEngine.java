@@ -2,23 +2,24 @@ package com.fraudengine.domain.pipeline;
 
 import com.fraudengine.domain.model.Decision;
 
-/**
- * Final stage. Maps a risk score to a terminal decision using the configured
- * threshold: a score at or above the threshold blocks the transaction.
- */
+/** Applies inclusive review and block thresholds to the final risk score. */
 public class DecisionEngine {
 
-    private final int threshold;
+    private final int reviewThreshold;
+    private final int blockThreshold;
 
-    public DecisionEngine(int threshold) {
-        this.threshold = threshold;
+    public DecisionEngine(int reviewThreshold, int blockThreshold) {
+        if (reviewThreshold < 1 || reviewThreshold >= blockThreshold || blockThreshold > 100) {
+            throw new IllegalArgumentException("Thresholds must satisfy 1 <= review < block <= 100");
+        }
+        this.reviewThreshold = reviewThreshold;
+        this.blockThreshold = blockThreshold;
     }
 
-    /**
-     * @param score risk score, 0..100
-     * @return BLOCK if {@code score >= threshold}, otherwise PASS
-     */
     public Decision decide(int score) {
-        return score >= threshold ? Decision.BLOCK : Decision.PASS;
+        if (score >= blockThreshold) {
+            return Decision.BLOCKED;
+        }
+        return score >= reviewThreshold ? Decision.REVIEW : Decision.APPROVED;
     }
 }

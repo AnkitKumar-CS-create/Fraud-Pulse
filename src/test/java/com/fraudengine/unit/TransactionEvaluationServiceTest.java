@@ -56,7 +56,7 @@ class TransactionEvaluationServiceTest {
                 rulesEngine, velocityChecker, riskScorer, decisionEngine, auditPort);
         lenient().when(velocityChecker.record(anyString())).thenReturn(new VelocityResult(1, false));
         lenient().when(riskScorer.score(any())).thenReturn(0);
-        lenient().when(decisionEngine.decide(org.mockito.ArgumentMatchers.anyInt())).thenReturn(Decision.PASS);
+        lenient().when(decisionEngine.decide(org.mockito.ArgumentMatchers.anyInt())).thenReturn(Decision.APPROVED);
     }
 
     private TransactionRequest request(String txId) {
@@ -71,7 +71,7 @@ class TransactionEvaluationServiceTest {
 
         FraudDecision decision = service.evaluate(request("tx-1"));
 
-        assertThat(decision.decision()).isEqualTo(Decision.PASS);
+        assertThat(decision.decision()).isEqualTo(Decision.APPROVED);
         assertThat(decision.riskScore()).isZero();
         assertThat(decision.reasons()).isEmpty();
     }
@@ -81,7 +81,7 @@ class TransactionEvaluationServiceTest {
         when(rulesEngine.evaluate(any())).thenReturn(List.of(RuleViolation.BLACKLISTED_MERCHANT));
         when(velocityChecker.record(anyString())).thenReturn(new VelocityResult(11, true));
         when(riskScorer.score(any())).thenReturn(70);
-        when(decisionEngine.decide(70)).thenReturn(Decision.PASS);
+        when(decisionEngine.decide(70)).thenReturn(Decision.APPROVED);
 
         FraudDecision decision = service.evaluate(request("tx-2"));
 
@@ -96,11 +96,11 @@ class TransactionEvaluationServiceTest {
         when(auditPort.findByTransactionId("tx-dup")).thenReturn(java.util.Optional.of(
                 new com.fraudengine.domain.model.AuditRecord(
                         "tx-dup", "acc_001", "merch_001", new BigDecimal("100"), "USD",
-                        "Iran", 90, Decision.BLOCK, List.of("BLACKLISTED_MERCHANT"), Instant.now())));
+                        "Iran", 90, Decision.BLOCKED, List.of("BLACKLISTED_MERCHANT"), Instant.now())));
 
         FraudDecision decision = service.evaluate(request("tx-dup"));
 
-        assertThat(decision.decision()).isEqualTo(Decision.BLOCK);
+        assertThat(decision.decision()).isEqualTo(Decision.BLOCKED);
         assertThat(decision.riskScore()).isEqualTo(90);
         verify(rulesEngine, org.mockito.Mockito.never()).evaluate(any());
         verify(auditPort, org.mockito.Mockito.never()).save(any());
@@ -111,14 +111,14 @@ class TransactionEvaluationServiceTest {
         when(rulesEngine.evaluate(any())).thenReturn(List.of(RuleViolation.BLACKLISTED_MERCHANT));
         when(velocityChecker.record(anyString())).thenReturn(new VelocityResult(11, true));
         when(riskScorer.score(any())).thenReturn(90);
-        when(decisionEngine.decide(90)).thenReturn(Decision.BLOCK);
+        when(decisionEngine.decide(90)).thenReturn(Decision.BLOCKED);
 
         service.evaluate(request("tx-3"));
 
         verify(auditPort).save(recordCaptor.capture());
         AuditRecord saved = recordCaptor.getValue();
         assertThat(saved.transactionId()).isEqualTo("tx-3");
-        assertThat(saved.decision()).isEqualTo(Decision.BLOCK);
+        assertThat(saved.decision()).isEqualTo(Decision.BLOCKED);
         assertThat(saved.riskScore()).isEqualTo(90);
     }
 }

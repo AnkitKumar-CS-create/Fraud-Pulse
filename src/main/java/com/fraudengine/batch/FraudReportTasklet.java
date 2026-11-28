@@ -45,7 +45,7 @@ public class FraudReportTasklet implements Tasklet {
 
         int total = count("SELECT count(*) FROM audit_log WHERE created_at::date = ?", date);
         int flagged = count(
-                "SELECT count(*) FROM audit_log WHERE created_at::date = ? AND decision = 'BLOCK'", date);
+                "SELECT count(*) FROM audit_log WHERE created_at::date = ? AND decision = 'BLOCKED'", date);
         BigDecimal avgScore = jdbc.queryForObject(
                 "SELECT COALESCE(AVG(risk_score), 0) FROM audit_log WHERE created_at::date = ?",
                 BigDecimal.class, date);
@@ -96,7 +96,7 @@ public class FraudReportTasklet implements Tasklet {
         return jdbc.query("""
                 SELECT merchant_id, count(*) AS flag_count
                 FROM audit_log
-                WHERE created_at::date = ? AND decision = 'BLOCK' AND merchant_id IS NOT NULL
+                WHERE created_at::date = ? AND decision = 'BLOCKED' AND merchant_id IS NOT NULL
                 GROUP BY merchant_id
                 ORDER BY flag_count DESC
                 LIMIT ?

@@ -50,7 +50,7 @@ class TransactionConsumerTest {
 
     @Test
     void block_decision_is_published_flagged_alerted_and_acked() {
-        when(evaluationService.evaluate(any())).thenReturn(decision(Decision.BLOCK, 90));
+        when(evaluationService.evaluate(any())).thenReturn(decision(Decision.BLOCKED, 90));
         TransactionConsumer consumer = new TransactionConsumer(evaluationService, flaggedPublisher, alertPort, metrics);
 
         consumer.consume(request(), ack);
@@ -62,7 +62,7 @@ class TransactionConsumerTest {
 
     @Test
     void pass_decision_is_acked_but_not_flagged_or_alerted() {
-        when(evaluationService.evaluate(any())).thenReturn(decision(Decision.PASS, 0));
+        when(evaluationService.evaluate(any())).thenReturn(decision(Decision.APPROVED, 0));
         TransactionConsumer consumer = new TransactionConsumer(evaluationService, flaggedPublisher, alertPort, metrics);
 
         consumer.consume(request(), ack);

@@ -1,9 +1,8 @@
 package com.fraudengine.domain.model;
 
-/**
- * Terminal outcome of the fraud pipeline for a single transaction.
- */
+/** Risk disposition recorded by the automated pipeline. */
 public enum Decision {
-    PASS,
-    BLOCK
+    APPROVED,
+    REVIEW,
+    BLOCKED
 }

@@ -18,6 +18,7 @@ public class FraudMetrics {
     private final Counter total;
     private final Counter blocked;
     private final Counter passed;
+    private final Counter review;
     private final Timer pipelineTimer;
 
     public FraudMetrics(MeterRegistry registry) {
@@ -27,6 +28,8 @@ public class FraudMetrics {
                 .description("Transactions blocked").register(registry);
         this.passed = Counter.builder("fraud.transactions.passed")
                 .description("Transactions passed").register(registry);
+        this.review = Counter.builder("fraud.transactions.review")
+                .description("Transactions requiring review").register(registry);
         this.pipelineTimer = Timer.builder("fraud.pipeline.duration")
                 .description("End-to-end pipeline latency").register(registry);
     }
@@ -49,10 +52,10 @@ public class FraudMetrics {
      */
     public void countDecision(Decision decision) {
         total.increment();
-        if (decision == Decision.BLOCK) {
-            blocked.increment();
-        } else {
-            passed.increment();
+        switch (decision) {
+            case BLOCKED -> blocked.increment();
+            case REVIEW -> review.increment();
+            case APPROVED -> passed.increment();
         }
     }
 }

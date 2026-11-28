@@ -11,6 +11,9 @@ import java.util.Optional;
  */
 public interface AuditPort {
 
+    /** Serializes evaluations for the same transaction until the audit transaction completes. */
+    void lockTransaction(String transactionId);
+
     /**
      * Persists a completed audit record.
      *

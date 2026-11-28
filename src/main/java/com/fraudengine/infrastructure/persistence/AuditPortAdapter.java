@@ -3,6 +3,7 @@ package com.fraudengine.infrastructure.persistence;
 import com.fraudengine.domain.model.AuditRecord;
 import com.fraudengine.domain.ports.AuditPort;
 import org.springframework.stereotype.Component;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.Optional;
 
@@ -16,8 +17,17 @@ public class AuditPortAdapter implements AuditPort {
 
     private final AuditLogJpaRepository repository;
 
-    public AuditPortAdapter(AuditLogJpaRepository repository) {
+    private final JdbcTemplate jdbc;
+
+    public AuditPortAdapter(AuditLogJpaRepository repository, JdbcTemplate jdbc) {
         this.repository = repository;
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public void lockTransaction(String transactionId) {
+        jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))",
+                (row, index) -> null, transactionId);
     }
 
     @Override

@@ -15,6 +15,7 @@ import com.fraudengine.domain.ports.AuditPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -53,7 +54,9 @@ public class TransactionEvaluationService {
      * @param request the transaction to evaluate
      * @return the fraud decision
      */
+    @Transactional
     public FraudDecision evaluate(TransactionRequest request) {
+        auditPort.lockTransaction(request.transactionId());
         if (auditPort.existsByTransactionId(request.transactionId())) {
             log.warn("Duplicate transaction {} — returning prior decision, skipping reprocessing",
                     request.transactionId());

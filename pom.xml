@@ -14,8 +14,8 @@
     <groupId>com.fraudengine</groupId>
     <artifactId>fraud-engine</artifactId>
     <version>0.1.0</version>
-    <name>fraud-engine</name>
-    <description>Real-time transaction fraud detection engine</description>
+    <name>FraudPulse</name>
+    <description>Real-Time Transaction Fraud Detection and Monitoring Platform</description>
 
     <properties>
         <java.version>21</java.version>

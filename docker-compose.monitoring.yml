@@ -1,3 +1,5 @@
+name: fraudpulse-monitoring
+
 services:
   prometheus:
     image: prom/prometheus:latest

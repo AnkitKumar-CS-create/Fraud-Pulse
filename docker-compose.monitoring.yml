@@ -13,7 +13,7 @@ services:
       - "host.docker.internal:host-gateway"
 
   tempo:
-    image: grafana/tempo:latest
+    image: grafana/tempo:3.0.0
     container_name: fraud-tempo
     command: ["-config.file=/etc/tempo/tempo.yml"]
     volumes:

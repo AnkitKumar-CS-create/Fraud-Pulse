@@ -10,12 +10,7 @@ distributor:
         http:
           endpoint: 0.0.0.0:4318
 
-ingester:
-  # Short flush so a trace is queryable seconds after a request, which matters
-  # when the workflow is "inject a fault, then go find its trace".
-  max_block_duration: 5m
-
-compactor:
+backend_worker:
   compaction:
     block_retention: 24h
 

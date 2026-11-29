@@ -27,3 +27,7 @@
 - Unit: pure JUnit 5 + Mockito, no infrastructure.
 - Integration: Testcontainers (Postgres, Redis, Kafka).
 - Coverage target: 80%+ on new code; 100% on scoring/decision logic.
+
+## Preparing a GitHub release branch
+
+The existing `origin` points to Surge77’s upstream repository. For a portfolio release, add your own empty GitHub repository as a separate remote, and publish the approved branch to that remote. History and the original MIT license travel with the branch. Keep generated files, credentials, and local service data out of commits. Use [PROGRESS.md](docs/PROGRESS.md) to check which deployment paths and tests have actually been verified.

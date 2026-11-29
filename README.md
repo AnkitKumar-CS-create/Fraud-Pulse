@@ -85,7 +85,3 @@ Weights, thresholds, and the Redis velocity window are configurable under `fraud
 - [Portfolio and interview guide](docs/PORTFOLIO.md) includes pitches, detailed questions, and resume bullets.
 
 Optional Prometheus, Grafana, and Tempo run with `docker compose -f docker-compose.monitoring.yml up -d`. The app also retains the upstream nightly reporting job and ledger transfer consumer.
-
-## Attribution
-
-FraudPulse is a portfolio customization of the MIT-licensed [Fraud Detection Engine by Surge77](https://github.com/Surge77/fraud-detection-engine). The original Git history and [MIT license](LICENSE) with Copyright (c) 2026 Surge77 are preserved.

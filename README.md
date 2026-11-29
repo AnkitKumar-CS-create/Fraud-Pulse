@@ -15,6 +15,13 @@ docker compose up -d postgres redis kafka
 mvn spring-boot:run
 ```
 
+If another PostgreSQL instance already uses port 5432, choose a different Compose host port and point the app at it.
+
+```sh
+FRAUDPULSE_POSTGRES_PORT=25432 docker compose up -d postgres redis kafka
+DB_URL=jdbc:postgresql://127.0.0.1:25432/fraud mvn spring-boot:run
+```
+
 | Interface | Address |
 | --- | --- |
 | Analyst dashboard | [localhost:8080/dashboard.html](http://localhost:8080/dashboard.html) |
@@ -28,7 +35,7 @@ Run the synthetic smoke test once the app is ready. Open the dashboard first to 
 python3 scripts/smoke-test.py
 ```
 
-Set `FRAUDPULSE_URL` if the app uses a different port. To exercise case resolution, the script uses `ADMIN_TOKEN` or the demo token `local-dev-admin-token`. The local API, dashboard, optional service UIs, and demo credentials are intended for a loopback development setup and synthetic records.
+Set `FRAUDPULSE_URL` if the app uses a different port. To exercise case resolution, the script uses `ADMIN_TOKEN` or the demo token `local-dev-admin-token`. The app and published Compose ports bind to IPv4 loopback by default. The bundled database and admin credentials are public demo defaults. Use synthetic records with this setup.
 
 ## Trace a transaction
 
